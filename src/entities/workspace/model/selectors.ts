@@ -2,7 +2,10 @@ import { createSelector } from '@reduxjs/toolkit';
 
 import type { WorkspaceState } from './slice';
 
-const selectState = (state: { workspace: WorkspaceState }) => state.workspace;
+const selectState = (state: unknown): WorkspaceState => {
+  const typed = state as { workspace?: WorkspaceState } | null | undefined;
+  return typed?.workspace ?? { chosenObjectId: null, chosenVariantId: null };
+};
 
 export const selectWorkspace = createSelector([selectState], state => state);
 

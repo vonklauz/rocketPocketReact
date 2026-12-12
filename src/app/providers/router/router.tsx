@@ -13,8 +13,7 @@ import UnderConstructionPage from '@pages/under-construction';
 export const RoutesTree = () => (
   <Routes>
     <Route element={<App />}>
-      <Route path={ROUTES.objects} element={<ObjectsPage />} />
-      <Route path={ROUTES.finPlan} element={<FinPlanPage />} />
+      <Route path={ROUTES.objects} element={<ObjectsPage />} />      <Route path={ROUTES.finPlan} element={<FinPlanPage />} />
       <Route path={ROUTES.consolidation} element={<ConsolidationPage />} />
       <Route path={ROUTES.underConstruction} element={<UnderConstructionPage />} />
       <Route path="*" element={<NotFoundPage />} />

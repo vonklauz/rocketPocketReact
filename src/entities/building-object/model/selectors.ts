@@ -3,10 +3,18 @@ import { createSelector } from '@reduxjs/toolkit';
 import type { BuildingObject } from './types';
 import type { BuildingObjectEntities } from './slice';
 
-// Селекторы принимают состояние структурно (только интересующий срез) — entities не
-// импортируют app-слой (направление FSD). RootState в store.ts структурно совместим.
-const selectState = (state: { buildingObjects: BuildingObjectEntities }) =>
-  state.buildingObjects;
+// Селекторы принимают состояние как unknown и сужают его рантайм-гвардом —
+// entities не импортируют app-слой (направление FSD), а react-redux v9 передаёт
+// в селекторы state: unknown.
+const selectState = (state: unknown): BuildingObjectEntities => {
+  const typed = state as { buildingObjects?: BuildingObjectEntities } | null | undefined;
+  return (
+    typed?.buildingObjects ?? {
+      entities: {},
+      ids: [],
+    }
+  );
+};
 
 export const selectBuildingObjectEntities = createSelector(
   [selectState],

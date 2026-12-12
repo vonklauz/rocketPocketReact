@@ -1,11 +1,13 @@
 import { createSelector } from '@reduxjs/toolkit';
 
-import type { FinancingVariantEntities } from './slice';
-import { SOURCE_KEYS } from './types';
 import type { FinancingVariant, SourceKey } from './types';
+import { SOURCE_KEYS } from './types';
+import type { FinancingVariantEntities } from './slice';
 
-const selectState = (state: { financingVariants: FinancingVariantEntities }) =>
-  state.financingVariants;
+const selectState = (state: unknown): FinancingVariantEntities => {
+  const typed = state as { financingVariants?: FinancingVariantEntities } | null | undefined;
+  return typed?.financingVariants ?? { entities: {}, ids: [] };
+};
 
 export const selectFinancingVariantEntities = createSelector(
   [selectState],
@@ -31,7 +33,7 @@ export const selectVariantById = createSelector(
   (entities, id) => entities[id] ?? null,
 );
 
-/** Кумулятивный массив источника — доступ с границей (undefined → нечитаемые месяцы). */
+/** Кумулятивный массив источника в месяце (undefined — месяц вне массива). */
 export const getSpendingCumulative = (
   variant: FinancingVariant,
   sourceKey: SourceKey,
