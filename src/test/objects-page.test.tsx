@@ -1,9 +1,12 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Provider } from 'react-redux';
 import { describe, expect, it } from 'vitest';
 
+import type { BuildingObject } from '@entities/building-object';
 import { STORAGE_KEYS } from '@shared/config/storage-keys';
 
+import { configureAppStore, type RootState } from '../app/providers/store/store';
 import { ObjectsPage } from '../pages/objects';
 import { renderWithProviders } from './test-utils';
 
@@ -26,6 +29,31 @@ const GOLDEN = {
 const fillTextbox = (index: number, value: string) => {
   fireEvent.change(screen.getAllByRole('textbox')[index]!, { target: { value } });
 };
+
+// Fixture «выбор существующего объекта» (образец: fin-plan-sources.test.tsx):
+// сохранённый объект в store до рендера страницы — поля формы должны наполниться
+// значениями объекта через effect form.reset(..., { keepDefaultValues: true })
+// (root cause №2 багфикса objects-form-blocked-inputs-fix).
+const savedObject: BuildingObject = {
+  id: 'objectOfBuilding0.123',
+  name: 'Депозитный объект',
+  description: 'Описание сохранённого объекта',
+  estimate: 10_000_000,
+  totalArea: 1000,
+  estateTypes: {
+    flats: { area: 700, markup: 20, price: 0 },
+    offices: { area: 200, markup: 10, price: 0 },
+    tradeArea: { area: 0, markup: 0, price: 0 },
+    storages: { area: 0, markup: 0, price: 0 },
+    parking: { area: 100, markup: 5, price: 0 },
+  },
+};
+
+const makePreloaded = (): RootState => ({
+  buildingObjects: { entities: { [savedObject.id]: savedObject }, ids: [savedObject.id] },
+  financingVariants: { entities: {}, ids: [] },
+  workspace: { chosenObjectId: null, chosenVariantId: null },
+});
 
 describe('pages/objects — золотой сценарий 6.4 (этап 7)', () => {
   it('создание объекта: шаг 1 → шаг 2 → расчёт → сохранение → v2-персист', async () => {
@@ -179,5 +207,55 @@ describe('pages/objects — золотой сценарий 6.4 (этап 7)', (
     expect(within(pricesList).getByDisplayValue('9 600')).toBeInTheDocument();
     expect(screen.getByDisplayValue('9 600 000')).toBeInTheDocument();
     localStorage.clear();
+  });
+
+  // Закрепление keepDefaultValues (root cause №2): выбор сохранённого объекта должен
+  // заливать значения в поля (и переживать сброс/повторный выбор), как в legacy.
+  it('выбор существующего объекта наполняет поля сохранёнными значениями (keepDefaultValues)', () => {
+    localStorage.clear();
+    const store = configureAppStore(makePreloaded());
+    render(
+      <Provider store={store}>
+        <ObjectsPage />
+      </Provider>,
+    );
+
+    // Выбор объекта: страницы объектов НЕ используют роутер → Provider + page достаточно
+    // (проверено: features/object-passport и widgets object-* не импортируют react-router).
+    const select = screen.getByRole('combobox') as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: savedObject.id } });
+
+    // h1 берёт имя из store-селектора (chosenName) — работает независимо от задачи 2
+    expect(
+      screen.getByText('Информация о строительном объекте Депозитный объект'),
+    ).toBeInTheDocument();
+
+    // Поля показывают значения объекта (InputWrapper рендерит через formatThousands).
+    // Имя берём по роли textbox (индекс 0 — [name, estimate, totalArea, 5 площадей, textarea]):
+    // getByDisplayValue('Депозитный объект') дублируется селектом (текст выбранной опции) — риск №1 плана.
+    const nameInput = screen.getAllByRole('textbox')[0] as HTMLElement;
+    expect(nameInput).toHaveValue('Депозитный объект'); // name — без цифр, как есть
+    expect(screen.getByDisplayValue('10 000 000')).toBeInTheDocument();       // estimate: '10000000'
+    expect(screen.getByDisplayValue('1 000')).toBeInTheDocument();            // totalArea: '1000'
+    // площади шага 1 (areas через form.Subscribe — ре-рендер по effect-form.reset)
+    expect(screen.getByDisplayValue('700')).toBeInTheDocument();              // flats
+    expect(screen.getByDisplayValue('200')).toBeInTheDocument();              // offices
+    expect(screen.getByDisplayValue('100')).toBeInTheDocument();              // parking
+    expect(
+      screen.getByPlaceholderText('Краткое описание объекта'),
+    ).toHaveValue('Описание сохранённого объекта');
+    // паритет legacy: при выбранном объекте поля disabled
+    expect(nameInput).toBeDisabled();
+    expect(screen.getByDisplayValue('10 000 000')).toBeDisabled();
+
+    // Закрепление keepDefaultValues (root cause №2): сброс выбора → пусто,
+    // повторный выбор → значения заново заливаются и живут после ре-рендеров.
+    fireEvent.change(select, { target: { value: '' } }); // опция-заглушка → resetSelection
+    expect(screen.queryByDisplayValue('10 000 000')).not.toBeInTheDocument();
+    fireEvent.change(select, { target: { value: savedObject.id } });
+    expect(screen.getByDisplayValue('10 000 000')).toBeInTheDocument();
+    expect(nameInput).toHaveValue('Депозитный объект');
+    localStorage.clear();
+    void store;
   });
 });
