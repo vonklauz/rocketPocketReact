@@ -1,10 +1,12 @@
-import React from 'react';
+import React from "react";
 
-const Footer = () =>(
-	<footer>
-		<p>&#169; 2019 IT-Finance Instrument.</p>
-		<p><small>Версия 0.9.1 (Beta).</small></p>
-	</footer>
+const Footer = () => (
+  <footer>
+    <p>&#169; 2023 IT-Finance Instrument.</p>
+    <p>
+      <small>Версия 0.9.3 (Beta).</small>
+    </p>
+  </footer>
 );
 
 export default Footer;

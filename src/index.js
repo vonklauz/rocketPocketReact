@@ -6,7 +6,7 @@ import {BrowserRouter, Switch, Route} from 'react-router-dom';
 import * as serviceWorker from './serviceWorker';
 import {Provider} from 'react-redux';
 import store from './store';
-import * as firebase from 'firebase';
+import { initializeApp } from 'firebase/app';
 
 import ObjectsPageComponent from './components/objectsPage';
 import FinPlanPageComponent from './components/finPlanPage';
@@ -23,7 +23,7 @@ const config = {
 			storageBucket: "rocketpocket-d57a8.appspot.com",
 			messagingSenderId: "426651486308"
 		};
-firebase.initializeApp(config);
+initializeApp(config);
 
 ReactDOM.render((
 	<BrowserRouter>
