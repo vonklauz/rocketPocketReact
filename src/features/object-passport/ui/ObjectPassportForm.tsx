@@ -29,7 +29,6 @@ interface ObjectPassportFormProps {
  */
 export const ObjectPassportForm = ({ passport }: ObjectPassportFormProps) => {
   const { form, isCreating } = passport;
-  const values = form.state.values;
 
   return (
     <form action="" className="objects-page__form">
@@ -106,34 +105,47 @@ export const ObjectPassportForm = ({ passport }: ObjectPassportFormProps) => {
           }}
         </form.Field>
 
-        <EstateTypeFields
-          include="always"
-          values={values.areas}
-          isAreaError={passport.isAreaError}
-          disabled={!isCreating}
-          title={
-            <>
-              В том числе (м<sup>2</sup>)<span className="required_to_fill">*</span> :
-            </>
-          }
-          onChange={(key, value) => {
-            form.setFieldValue(`areas.${key}`, passport.sanitizeNumberField(value));
-          }}
-        />
+        {/* form.Subscribe — единственный канал ре-рендеров (useForm не подписывает компонент):
+            изменение через setFieldValue само по себе ре-рендер не даёт (см. багфикс
+            objects-form-blocked-inputs-fix). */}
+        <form.Subscribe selector={state => state.values.areas}>
+          {areas => (
+            <EstateTypeFields
+              include="always"
+              values={areas}
+              isAreaError={passport.isAreaError}
+              disabled={!isCreating}
+              title={
+                <>
+                  В том числе (м<sup>2</sup>)<span className="required_to_fill">*</span> :
+                </>
+              }
+              onChange={(key, value) => {
+                form.setFieldValue(`areas.${key}`, passport.sanitizeNumberField(value));
+              }}
+            />
+          )}
+        </form.Subscribe>
       </div>
 
       <div className="objects-page__form__half">
-        <TextArea
-          id="detailedDescription"
-          className="app_input"
-          placeholder="Краткое описание объекта"
-          maxLength={1000}
-          value={values.detailedDescription}
-          onChange={event => form.setFieldValue('detailedDescription', event.target.value)}
-          name="detailedDescription"
-          disabled={!isCreating}
-        />
-        <small id="areaSmall">{values.detailedDescription.length}/1000</small>
+        <form.Subscribe selector={state => state.values.detailedDescription}>
+          {description => (
+            <>
+              <TextArea
+                id="detailedDescription"
+                className="app_input"
+                placeholder="Краткое описание объекта"
+                maxLength={1000}
+                value={description}
+                onChange={event => form.setFieldValue('detailedDescription', event.target.value)}
+                name="detailedDescription"
+                disabled={!isCreating}
+              />
+              <small id="areaSmall">{description.length}/1000</small>
+            </>
+          )}
+        </form.Subscribe>
       </div>
     </form>
   );

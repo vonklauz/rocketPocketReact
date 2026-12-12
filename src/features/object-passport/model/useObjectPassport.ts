@@ -87,7 +87,11 @@ export const useObjectPassport = () => {
   // производные (себестоимость м², бюджет выручки, цены) пересчитываются по формулам v2.
   useEffect(() => {
     if (chosenObject !== null) {
-      form.reset(objectToFormValues(chosenObject));
+      // keepDefaultValues: сброс не подменяет options.defaultValues — иначе следующий
+      // update(opts) (defaultValues хука — свежий пустой объект каждый рендер) считает
+      // форму «нетронутой» (isTouched=false без ввода) и заливает пустые значения
+      // (root cause №2 багфикса objects-form-blocked-inputs-fix).
+      form.reset(objectToFormValues(chosenObject), { keepDefaultValues: true });
       setIsCreating(false);
       setIsShownSecondPart(false);
       const m2 = countM2CostPrice(chosenObject.estimate, chosenObject.totalArea);

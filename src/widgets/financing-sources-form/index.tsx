@@ -14,11 +14,9 @@ interface FinancingSourcesFormProps {
 // кнопка «Сохранить объект» (name + дефицит ≥ 0 + creatingVariant).
 export const FinancingSourcesForm = ({ controller, variant }: FinancingSourcesFormProps) => {
   const { form, isCreating, deficit, activeVariant } = controller;
-  const values = form.state.values;
   const estimateDefault = variant?.estimate.default ?? 0;
   const deficitDefault = variant?.deficit.default ?? deficit.default;
   const isOverrun = 0 > deficitDefault;
-  const formName = values.name;
   void activeVariant;
 
   return (
@@ -41,37 +39,61 @@ export const FinancingSourcesForm = ({ controller, variant }: FinancingSourcesFo
         </InputWrapper>
       ) : null}
 
-      <InputWrapper
-        wrappingTagClass="create-variant-form__input-wrapper"
-        inputClass="app_input"
-        inputValue={formName}
-        onChange={event => controller.getNameHandler(event.target.value)}
-        disabled={!isCreating}
-      >
-        <label>Название варианта финансирования</label>
-        <small className="percents-of-totalValue required_to_fill">обязательно к заполнению</small>
-      </InputWrapper>
+      {/* form.Subscribe: useForm не подписывает компонент — без подписки ввод имени
+          (setFieldValue) откатывался React'ом (см. багфикс objects-form-blocked-inputs-fix).
+          Кнопка «Сохранить объект» в общей подписке: её условие должно переоцениваться
+          именно по вводу имени. */}
+      <form.Subscribe selector={state => state.values.name}>
+        {name => (
+          <>
+            <InputWrapper
+              wrappingTagClass="create-variant-form__input-wrapper"
+              inputClass="app_input"
+              inputValue={name}
+              onChange={event => controller.getNameHandler(event.target.value)}
+              disabled={!isCreating}
+            >
+              <label>Название варианта финансирования</label>
+              <small className="percents-of-totalValue required_to_fill">обязательно к заполнению</small>
+            </InputWrapper>
+            {name && deficitDefault >= 0 && isCreating ? (
+              <Button
+                className="app_button big_button light_blue_button"
+                onClick={controller.saveVariant}
+              >
+                Сохранить объект
+              </Button>
+            ) : null}
+          </>
+        )}
+      </form.Subscribe>
 
-      {SOURCE_KEYS.map(key => {
-        const defaultNumber = Number(values.sources[key] ?? '');
-        const percent = defaultNumber
-          ? controller.countPercentsOfEstimate(defaultNumber, estimateDefault)
-          : null;
-        return (
-          <InputWrapper
-            key={key}
-            wrappingTagClass="create-variant-form__input-wrapper"
-            inputClass="app_input"
-            inputValue={values.sources[key] ?? ''}
-            onChange={event => controller.getSourceValueHandler(key)(event.target.value)}
-            disabled={!isCreating}
-          >
-            <label>{SOURCE_LABELS[key]}</label>
-            {/* паритет legacy FinPlanPageInputWrapper: small всегда, percent может быть null */}
-            <small className="percents-of-totalValue">{percent}% от общего объёма</small>
-          </InputWrapper>
-        );
-      })}
+      <form.Subscribe selector={state => state.values.sources}>
+        {sources => (
+          <>
+            {SOURCE_KEYS.map(key => {
+              const defaultNumber = Number(sources[key] ?? '');
+              const percent = defaultNumber
+                ? controller.countPercentsOfEstimate(defaultNumber, estimateDefault)
+                : null;
+              return (
+                <InputWrapper
+                  key={key}
+                  wrappingTagClass="create-variant-form__input-wrapper"
+                  inputClass="app_input"
+                  inputValue={sources[key] ?? ''}
+                  onChange={event => controller.getSourceValueHandler(key)(event.target.value)}
+                  disabled={!isCreating}
+                >
+                  <label>{SOURCE_LABELS[key]}</label>
+                  {/* паритет legacy FinPlanPageInputWrapper: small всегда, percent может быть null */}
+                  <small className="percents-of-totalValue">{percent}% от общего объёма</small>
+                </InputWrapper>
+              );
+            })}
+          </>
+        )}
+      </form.Subscribe>
 
       <InputWrapper
         wrappingTagClass="create-variant-form__input-wrapper required_to_fill"
@@ -87,15 +109,6 @@ export const FinancingSourcesForm = ({ controller, variant }: FinancingSourcesFo
           % от общего объёма
         </small>
       </InputWrapper>
-
-      {formName && deficitDefault >= 0 && isCreating ? (
-        <Button
-          className="app_button big_button light_blue_button"
-          onClick={controller.saveVariant}
-        >
-          Сохранить объект
-        </Button>
-      ) : null}
     </form>
   );
 };

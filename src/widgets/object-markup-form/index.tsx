@@ -27,44 +27,54 @@ export const ObjectMarkupSection = ({ passport }: ObjectMarkupSectionProps) => (
       </label>
     </InputWrapper>
 
-    <form action="" className="objects-page__form">
-      <div className="objects-page__form__half flex-end_half">
-        <EstateTypeFields
-          include="withArea"
-          areaValues={passport.form.state.values.areas}
-          values={passport.form.state.values.markups}
-          disabled={passport.isChosenObject}
-          title={'Рентабельность, %'}
-          onChange={(key, value) =>
-            passport.form.setFieldValue(
-              `markups.${key}`,
-              passport.sanitizeNumberField(value),
-            )
-          }
-          footer={
-            !passport.isChosenObject ? (
-              <Button
-                className="app_button small_button simple_button"
-                id="countPriceButton"
-                onClick={passport.calculate}
-              >
-                Рассчитать
-              </Button>
-            ) : null
-          }
-        />
-      </div>
+    {/* form.Subscribe: useForm не подписывает компонент — без подписки ввод наценок
+        (setFieldValue) откатывался React'ом (см. багфикс objects-form-blocked-inputs-fix). */}
+    <passport.form.Subscribe selector={state => state.values.areas}>
+      {areas => (
+        <form action="" className="objects-page__form">
+          <div className="objects-page__form__half flex-end_half">
+            <passport.form.Subscribe selector={state => state.values.markups}>
+              {markups => (
+                <EstateTypeFields
+                  include="withArea"
+                  areaValues={areas}
+                  values={markups}
+                  disabled={passport.isChosenObject}
+                  title={'Рентабельность, %'}
+                  onChange={(key, value) =>
+                    passport.form.setFieldValue(
+                      `markups.${key}`,
+                      passport.sanitizeNumberField(value),
+                    )
+                  }
+                  footer={
+                    !passport.isChosenObject ? (
+                      <Button
+                        className="app_button small_button simple_button"
+                        id="countPriceButton"
+                        onClick={passport.calculate}
+                      >
+                        Рассчитать
+                      </Button>
+                    ) : null
+                  }
+                />
+              )}
+            </passport.form.Subscribe>
+          </div>
 
-      <div className="objects-page__form__half">
-        <EstateTypeFields
-          include="withArea"
-          areaValues={passport.form.state.values.areas}
-          values={passport.prices}
-          disabled={true}
-          title={'Цена реализации 1 м2'}
-        />
-      </div>
-    </form>
+          <div className="objects-page__form__half">
+            <EstateTypeFields
+              include="withArea"
+              areaValues={areas}
+              values={passport.prices}
+              disabled={true}
+              title={'Цена реализации 1 м2'}
+            />
+          </div>
+        </form>
+      )}
+    </passport.form.Subscribe>
 
     <InputWrapper
       wrappingTagClass="objects-page__form__input-wrapper centered-content"

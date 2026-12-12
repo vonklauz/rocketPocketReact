@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -103,5 +104,33 @@ describe('pages/fin-plan — этап 8.1 (варианты + источники
     expect(document.querySelectorAll('canvas').length).toBeGreaterThan(0);
     expect(screen.getByDisplayValue('3 000 000')).toBeInTheDocument(); // own default после сохранения
     void store;
+  });
+
+  // Регрессионный тест C (план objects-form-blocked-inputs-fix): имя варианта и источники
+  // обновлялись через form.setFieldValue (getNameHandler/getSourceValueHandler) без подписки
+  // на стор — в режиме создания ввод блокировался, кнопка «Сохранить объект» не появлялась.
+  it('userEvent: в создании варианта вводятся имя и источники, «Сохранить объект» появляется', async () => {
+    const user = userEvent.setup();
+    renderFinPlanWithObject();
+
+    await user.selectOptions(
+      screen.getAllByRole('combobox')[0] as HTMLSelectElement,
+      goldenObject.id,
+    );
+    // поля включаются (disabled={!isCreating})
+    await user.click(screen.getByText('+ Вариант финансирования'));
+
+    const nameInput = sourceInput('Название варианта финансирования');
+    await user.type(nameInput, 'Вариант-1');
+    expect(nameInput).toHaveValue('Вариант-1');
+
+    // инпут показывает форматированное значение (инвариант золотого теста)
+    const ownInput = sourceInput('Собственные средства');
+    await user.type(ownInput, '3000000');
+    expect(ownInput).toHaveValue('3 000 000');
+
+    // сквозной assert: условие кнопки (name && deficit ≥ 0 && isCreating) переоценивается
+    // ре-рендером подписки — имя реально удержалось в форме
+    expect(screen.getByText('Сохранить объект')).toBeInTheDocument();
   });
 });

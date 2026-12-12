@@ -121,4 +121,63 @@ describe('pages/objects — золотой сценарий 6.4 (этап 7)', (
     expect(screen.queryByText('Рентабельность, %')).not.toBeInTheDocument();
     localStorage.clear();
   });
+
+  // Регрессионный тест A (план objects-form-blocked-inputs-fix): textarea описания и поля площадей
+  // обновлялись через form.setFieldValue без подписки на стор — React откатывал DOM-ввод.
+  // userEvent эмулирует нажатия (fireEvent маскирует баг, ставя DOM-значение напрямую).
+  it('userEvent: текст вводится в textarea описания и в поля м², значения живут до шага 2', async () => {
+    localStorage.clear();
+    const user = userEvent.setup();
+    renderWithProviders(<ObjectsPage />);
+
+    // поля disabled до начала создания
+    await user.click(screen.getByText('+ Новый объект'));
+
+    const description = screen.getByPlaceholderText('Краткое описание объекта');
+    await user.type(description, 'Тест');
+    expect(description).toHaveValue('Тест');
+    // счётчик символов обновляется ре-рендером подписки
+    expect(screen.getByText('4/1000')).toBeInTheDocument();
+
+    // порядок: [name, estimate, totalArea, 5 площадей, textarea]; при <4 цифр
+    // formatThousands не вставляет пробел-разделитель
+    const flats = screen.getAllByRole('textbox')[3]!;
+    await user.type(flats, '700');
+    expect(flats).toHaveValue('700');
+
+    // значения не потерялись после ре-рендеров: остальное + «Далее» открывает шаг 2
+    await user.type(screen.getAllByRole('textbox')[0]!, 'Объект-A');
+    await user.type(screen.getAllByRole('textbox')[1]!, '8000000');
+    await user.type(screen.getAllByRole('textbox')[2]!, '700');
+    await user.click(screen.getByText('Далее'));
+    expect(screen.getByText('Рентабельность, %')).toBeInTheDocument();
+    localStorage.clear();
+  });
+
+  // Регрессионный тест B: наценки шага 2 (values.markups без подписки) — ввод откатывался.
+  it('userEvent: наценки шага 2 вводятся, «Рассчитать» даёт цены', async () => {
+    localStorage.clear();
+    const user = userEvent.setup();
+    renderWithProviders(<ObjectsPage />);
+
+    await user.click(screen.getByText('+ Новый объект'));
+    const textboxes = () => screen.getAllByRole('textbox');
+    await user.type(textboxes()[0]!, 'Объект-B');
+    await user.type(textboxes()[1]!, '8000000');
+    await user.type(textboxes()[2]!, '1000');
+    await user.type(textboxes()[3]!, '1000');
+    await user.click(screen.getByText('Далее'));
+
+    const markupsList = screen.getByText('Рентабельность, %').closest('ul') as HTMLElement;
+    const firstMarkup = within(markupsList).getAllByRole('textbox')[0]!;
+    await user.type(firstMarkup, '20');
+    expect(firstMarkup).toHaveValue('20');
+
+    // m2 = 8 000 000 / 1000 = 8 000; 8 000 × 1.2 = 9 600; бюджет 9 600 000 (формат золотого теста)
+    await user.click(screen.getByText('Рассчитать'));
+    const pricesList = screen.getByText('Цена реализации 1 м2').closest('ul') as HTMLElement;
+    expect(within(pricesList).getByDisplayValue('9 600')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('9 600 000')).toBeInTheDocument();
+    localStorage.clear();
+  });
 });

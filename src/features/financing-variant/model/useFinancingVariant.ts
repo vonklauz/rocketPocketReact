@@ -131,7 +131,11 @@ export const useFinancingVariant = () => {
   // Синхронизация формы с выбранным вариантом (legacy chooseData → variantData = loaded).
   useEffect(() => {
     if (!isCreating && chosenVariant !== null) {
-      form.reset(variantToFormValues(chosenVariant));
+      // keepDefaultValues: сброс не подменяет options.defaultValues — иначе следующий
+      // update(opts) (defaultValues хука — свежий пустой объект каждый рендер) считает
+      // форму «нетронутой» (нет form.Field → isTouched=false) и заливает пустые значения
+      // (root cause №2 багфикса objects-form-blocked-inputs-fix).
+      form.reset(variantToFormValues(chosenVariant), { keepDefaultValues: true });
       setDeficit({ ...chosenVariant.deficit });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- реакция на смену выбранного варианта
