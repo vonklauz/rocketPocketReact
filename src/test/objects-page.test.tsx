@@ -1,0 +1,124 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+
+import { STORAGE_KEYS } from '@shared/config/storage-keys';
+
+import { ObjectsPage } from '../pages/objects';
+import { renderWithProviders } from './test-utils';
+
+// Смоук страницы объектов по золотому сценарию 6.4 (план §7.4):
+// шаг 1 → шаг 2 → «Рассчитать» → «Сохранить новый объект» + персист v2.
+const GOLDEN = {
+  name: 'Объект-1',
+  estimate: '10000000',
+  totalArea: '1000',
+  flatsArea: '700',
+  officesArea: '200',
+  parkingArea: '100',
+  flatsMarkup: '20',
+  officesMarkup: '10',
+  parkingMarkup: '5',
+  m2: '10 000',
+  budget: '11 650 000',
+};
+
+const fillTextbox = (index: number, value: string) => {
+  fireEvent.change(screen.getAllByRole('textbox')[index]!, { target: { value } });
+};
+
+describe('pages/objects — золотой сценарий 6.4 (этап 7)', () => {
+  it('создание объекта: шаг 1 → шаг 2 → расчёт → сохранение → v2-персист', async () => {
+    localStorage.clear();
+    renderWithProviders(<ObjectsPage />);
+
+    // Порядок полей формы: name, estimate, totalArea, 5 площадей, textarea — как в legacy.
+    fillTextbox(0, GOLDEN.name);
+    fillTextbox(1, GOLDEN.estimate);
+    fillTextbox(2, GOLDEN.totalArea);
+    // площади: flats(3), offices(4), tradeArea(5), storages(6), parking(7)
+    fillTextbox(3, GOLDEN.flatsArea);
+    fillTextbox(4, GOLDEN.officesArea);
+    fillTextbox(7, GOLDEN.parkingArea);
+
+    // «Далее» → появляется вторая секция
+    fireEvent.click(screen.getByText('Далее'));
+    expect(screen.getByText('Рентабельность, %')).toBeInTheDocument();
+    // себестоимость м²: 10 000 000 / 1000
+    expect(screen.getByDisplayValue(GOLDEN.m2)).toBeInTheDocument();
+
+    // наценки (только заполненные типы): flats, offices, parking
+    const markupsList = screen.getByText('Рентабельность, %').closest('ul') as HTMLElement;
+    const markupInputs = within(markupsList).getAllByRole('textbox');
+    expect(markupInputs).toHaveLength(3);
+    fireEvent.change(markupInputs[0]!, { target: { value: GOLDEN.flatsMarkup } });
+    fireEvent.change(markupInputs[1]!, { target: { value: GOLDEN.officesMarkup } });
+    fireEvent.change(markupInputs[2]!, { target: { value: GOLDEN.parkingMarkup } });
+
+    fireEvent.click(screen.getByText('Рассчитать'));
+
+    // цены реализации: 12 000 / 11 000 / 10 500; бюджет выручки 11 650 000 (золотые числа 6.4)
+    const pricesList = screen
+      .getByText('Цена реализации 1 м2')
+      .closest('ul') as HTMLElement;
+    expect(within(pricesList).getByDisplayValue('12 000')).toBeInTheDocument();
+    expect(within(pricesList).getByDisplayValue('11 000')).toBeInTheDocument();
+    expect(within(pricesList).getByDisplayValue('10 500')).toBeInTheDocument();
+    expect(screen.getByDisplayValue(GOLDEN.budget)).toBeInTheDocument();
+
+    // «Сохранить новый объект» → объект добавлен и выбран
+    await userEvent.click(screen.getByText('Сохранить новый объект'));
+    const select = screen.getByRole('combobox') as HTMLSelectElement;
+    expect(
+      screen.getByRole('option', { name: GOLDEN.name }),
+    ).toBeInTheDocument();
+    // новые объекты — UUID (решение 2.3 п.10), legacy-объекты ('objectOfBuilding…') — читаются при миграции
+    expect(select.value).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+
+    // после сохранения наценки заблокированы (isChosenObject → disabled), кнопки скрыты
+    expect(screen.queryByText('Рассчитать')).not.toBeInTheDocument();
+    expect(screen.queryByText('Сохранить новый объект')).not.toBeInTheDocument();
+
+    // персист v2: debounced 300 мс
+    await waitFor(() => {
+      expect(localStorage.getItem(STORAGE_KEYS.savedStateV2)).not.toBeNull();
+    });
+    const snapshot = JSON.parse(localStorage.getItem(STORAGE_KEYS.savedStateV2) as string) as {
+      objects: { entities: Record<string, { name: string; estimate: number; estateTypes: Record<string, { area: number }> }> };
+    };
+    const saved = Object.values(snapshot.objects.entities)[0]!;
+    expect(saved.name).toBe(GOLDEN.name);
+    expect(saved.estimate).toBe(10_000_000);
+    expect(saved.estateTypes['flats']?.area).toBe(700);
+
+    await waitFor(() => {
+      expect(localStorage.getItem(STORAGE_KEYS.chosenV2)).not.toBeNull();
+    });
+    localStorage.clear();
+  });
+
+  it('введённая сумма очищается в «пусто» при санитизацииlegacy (число < 1)', () => {
+    localStorage.clear();
+    renderWithProviders(<ObjectsPage />);
+    fillTextbox(1, '0');
+    // sanitizeNumberField: ('0') → '' (legacy getNumberInputValue)
+    expect(screen.getAllByRole('textbox')[1]).toHaveValue('');
+    fillTextbox(1, 'abc');
+    expect(screen.getAllByRole('textbox')[1]).toHaveValue('');
+    localStorage.clear();
+  });
+
+  it('площади, не сходящиеся с totalArea → сообщение «Указана некорректная площадь» после «Далее»', () => {
+    localStorage.clear();
+    renderWithProviders(<ObjectsPage />);
+    fillTextbox(0, GOLDEN.name);
+    fillTextbox(1, GOLDEN.estimate);
+    fillTextbox(2, GOLDEN.totalArea);
+    fillTextbox(3, '600');
+    fireEvent.click(screen.getByText('Далее'));
+    expect(screen.getByText('Указана некорректная площадь')).toBeInTheDocument();
+    // вторая секция не открылась
+    expect(screen.queryByText('Рентабельность, %')).not.toBeInTheDocument();
+    localStorage.clear();
+  });
+});

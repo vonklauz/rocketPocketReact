@@ -39,11 +39,13 @@ export const ObjectSelector = ({ passport }: ObjectSelectorProps) => {
         value={selectedObjectId ?? ''}
         onChange={event => {
           const value = event.target.value;
-          // Паритет legacy chooseObject: значения объектов содержат 'objectOfBuilding'.
-          if (value.includes('objectOfBuilding')) {
-            passport.choose(value);
-          } else {
+          // Пустое значение — заглушка («Выберите/Нет сохранённых объектов»).
+          // id старых объектов ('objectOfBuilding0.123…') и новых (UUID) не различаем:
+          // любые непустые значения — это id объекта.
+          if (value === '') {
             passport.resetSelection();
+          } else {
+            passport.choose(value);
           }
         }}
         options={options}

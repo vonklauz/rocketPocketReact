@@ -95,7 +95,6 @@ export const useObjectPassport = () => {
       );
       setIsAreaError(sumEstateAreas(chosenObject.estateTypes) !== chosenObject.totalArea);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- реагируем именно на смену выбранного объекта
   }, [chosenObject, form]);
 
   /** «+ Новый объект» (legacy setDefaultState с isCreating: true). */
