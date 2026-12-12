@@ -1,2 +1,27 @@
+@import url('https://fonts.googleapis.com/css?family=Lato&display=swap');
 @import 'tailwindcss';
 @import './normalize.css';
+@import './common.css';
+
+/* Палитра извлечена из legacy css (common.css, passport.css, plan.css) — раздел 2.5 плана.
+   Tailwind-токены используются для новых утилит; вид legacy не меняется (без редизайна). */
+@theme {
+  --font-main: 'Lato', sans-serif;
+
+  /* текст и фон */
+  --color-main: rgb(28, 32, 51);
+  --color-bg: rgba(0, 0, 0, 0.06);
+
+  /* фирменный светло-голубой (кнопки, hover-тени, ссылки) */
+  --color-accent: rgb(34, 193, 219);
+  --color-accent-soft: rgba(34, 193, 219, 0.5);
+  --color-accent-faint: rgba(34, 193, 219, 0.4);
+
+  /* опасные действия (delete_button) и обязательные поля */
+  --color-danger: rgb(173, 0, 0);
+  --color-danger-strong: rgb(200, 0, 0);
+  --color-required: red;
+
+  /* прибыль/рентабельность */
+  --color-profit: rgb(0, 125, 52);
+}

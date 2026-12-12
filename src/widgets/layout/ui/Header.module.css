@@ -1,0 +1,179 @@
+.header {
+  height: 60px;
+  background-color: #fff;
+  padding: 0px 15px;
+  position: fixed;
+  width: 100%;
+  top: 0;
+  z-index: 1;
+}
+
+.headerLogo img {
+  width: 100%;
+}
+
+.header,
+.menuList {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.menuList {
+  display: flex;
+}
+
+.menuListPoint {
+  text-decoration: none;
+  letter-spacing: 1px;
+  padding: 5px;
+  color: rgb(28, 32, 51);
+}
+
+@media (max-width: 768px) {
+  .header {
+    height: 50px;
+  }
+
+  .menuBtn {
+    top: 10px;
+  }
+
+  .headerLogo {
+    width: 100px;
+  }
+}
+
+@media (min-width: 768px) {
+  .headerLogo {
+    width: 120px;
+  }
+
+  .menuBtn {
+    top: 20px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .headerLogo {
+    width: 150px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .headerMenu {
+    display: none;
+  }
+
+  .headerLogo {
+    margin-right: 25px;
+  }
+
+  /* скрываем чекбокс */
+  .menuToggle {
+    opacity: 0;
+  }
+
+  /* стилизуем кнопку */
+  .menuBtn {
+    display: flex;
+    /* используем flex для центрирования содержимого */
+    align-items: center;
+    /* центрируем содержимое кнопки */
+    position: fixed;
+    left: 20px;
+    width: 26px;
+    height: 26px;
+    cursor: pointer;
+    z-index: 1;
+  }
+
+  /* добавляем "гамбургер" */
+  .menuBtn > span,
+  .menuBtn > span::before,
+  .menuBtn > span::after {
+    display: block;
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    background-color: #616161;
+  }
+
+  .menuBtn > span::before {
+    content: "";
+    top: -8px;
+  }
+
+  .menuBtn > span::after {
+    content: "";
+    top: 8px;
+  }
+
+  /* контейнер меню */
+  .menuBox {
+    display: block;
+    position: fixed;
+    visibility: hidden;
+    top: 0;
+    left: -100%;
+    width: 300px;
+    height: 100%;
+    margin: 0;
+    padding: 80px 0;
+    list-style: none;
+    text-align: center;
+    background-color: #fff;
+    box-shadow: 1px 0px 6px rgba(0, 0, 0, 0.2);
+  }
+
+  /* элементы меню */
+  .menuItem {
+    display: block;
+    padding: 12px 24px;
+    color: #333;
+    font-family: "Roboto", sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .menuToggle:checked ~ .menuBtn > span {
+    transform: rotate(45deg);
+  }
+
+  .menuToggle:checked ~ .menuBtn > span::before {
+    top: 0;
+    transform: rotate(0);
+  }
+
+  .menuToggle:checked ~ .menuBtn > span::after {
+    top: 0;
+    transform: rotate(90deg);
+  }
+
+  .menuToggle:checked ~ .menuBox {
+    visibility: visible;
+    left: 0;
+  }
+
+  .menuBtn > span,
+  .menuBtn > span::before,
+  .menuBtn > span::after {
+    transition-duration: 0.25s;
+  }
+
+  .menuBox {
+    transition-duration: 0.25s;
+  }
+}
+
+@media (min-width: 1101px) {
+  .headerMenu {
+    width: 65%;
+    margin-right: 25px;
+  }
+
+  .hamburgerMenu {
+    display: none;
+  }
+}
