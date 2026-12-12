@@ -10,6 +10,11 @@
 
 # production
 /build
+/dist
+
+# tooling
+/coverage
+*.tsbuildinfo
 
 # misc
 .DS_Store
