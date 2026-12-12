@@ -20,7 +20,9 @@ export const ObjectsPage = () => {
   return (
     <div className="objects-page">
       <h1 className="page_header">
-        Информация о строительном объекте {chosenName || passport.form.state.values.name}
+        <passport.form.Subscribe selector={state => state.values.name}>
+          {name => `Информация о строительном объекте ${chosenName || name}`}
+        </passport.form.Subscribe>
       </h1>
 
       <ObjectPassportSection passport={passport}>
