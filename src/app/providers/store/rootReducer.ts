@@ -1,10 +1,13 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { buildingObjectsReducer } from '@entities/building-object';
+import { financingVariantsReducer } from '@entities/financing-variant';
+import { workspaceReducer } from '@entities/workspace';
 
-// На этапах 5–6 сюда подключаются financingVariants и workspace.
 export const rootReducer = combineReducers({
   buildingObjects: buildingObjectsReducer,
+  financingVariants: financingVariantsReducer,
+  workspace: workspaceReducer,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;
