@@ -23,13 +23,6 @@
   display: flex;
 }
 
-.menuListPoint {
-  text-decoration: none;
-  letter-spacing: 1px;
-  padding: 5px;
-  color: rgb(28, 32, 51);
-}
-
 @media (max-width: 768px) {
   .header {
     height: 50px;

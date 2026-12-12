@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { selectBuildingObjectNames } from '@entities/building-object';
-import { selectVariantsByObjectId } from '@entities/financing-variant';
+import { selectVariantsByObjectId, type FinancingVariant } from '@entities/financing-variant';
 import { selectChosenObjectId, selectChosenVariantId } from '@entities/workspace';
 import { Button } from '@shared/ui/button';
 import { Select, type SelectOption } from '@shared/ui/select';
@@ -12,6 +12,11 @@ interface FinancingVariantSelectorProps {
   readonly controller: FinancingVariantController;
 }
 
+// Стабильная ссылка «нет вариантов» для селектора (fallback `[]` в useSelector создавал
+// новую ссылку на каждый вызов — react-redux печатал dev-warning «Selector unknown returned
+// a different result» и дёргал лишние ререндеры). Аналогично useObjectPassport.
+const EMPTY_VARIANTS: FinancingVariant[] = [];
+
 // Порт legacy finPlanPage/FinPlanPageSelectWrapper.jsx: селект объекта, селект варианта,
 // «+ Вариант финансирования», «Удалить вариант финансирования».
 export const FinancingVariantSelector = ({ controller }: FinancingVariantSelectorProps) => {
@@ -19,7 +24,7 @@ export const FinancingVariantSelector = ({ controller }: FinancingVariantSelecto
   const chosenObjectId = useSelector(selectChosenObjectId);
   const chosenVariantId = useSelector(selectChosenVariantId);
   const variants = useSelector(state =>
-    chosenObjectId ? selectVariantsByObjectId(state, chosenObjectId) : [],
+    chosenObjectId ? selectVariantsByObjectId(state, chosenObjectId) : EMPTY_VARIANTS,
   );
 
   const objectOptions: SelectOption[] = [

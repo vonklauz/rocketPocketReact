@@ -6,10 +6,12 @@ import { selectChosenObjectId } from '@entities/workspace';
 import { useObjectPassport } from '@features/object-passport';
 import { ObjectMarkupSection } from '@widgets/object-markup-form';
 import { ObjectPassportSection } from '@widgets/object-passport-form';
+import { ObjectSelector } from '@widgets/object-selector';
 
 import './ui/objects-page.css';
 
 // Порт legacy objectsPage/index.jsx: две секции паспорта, общая state-машина в feature.
+// Композиция виджетов (7.3 плана): объект-селект + форма паспорта собираются страницей.
 export const ObjectsPage = () => {
   const passport = useObjectPassport();
   const chosenObjectId = useSelector(selectChosenObjectId);
@@ -21,7 +23,9 @@ export const ObjectsPage = () => {
         Информация о строительном объекте {chosenName || passport.form.state.values.name}
       </h1>
 
-      <ObjectPassportSection passport={passport} />
+      <ObjectPassportSection passport={passport}>
+        <ObjectSelector passport={passport} />
+      </ObjectPassportSection>
       {passport.isShownSecondPart ? <ObjectMarkupSection passport={passport} /> : null}
     </div>
   );

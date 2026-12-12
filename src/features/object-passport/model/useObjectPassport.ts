@@ -17,7 +17,7 @@ import {
   sanitizeNumberField,
   sumEstateAreas,
 } from '@entities/building-object/lib/object-calcs';
-import { selectVariantsByObjectId, variantDeleted } from '@entities/financing-variant';
+import { selectVariantsByObjectId, variantDeleted, type FinancingVariant } from '@entities/financing-variant';
 import { chosenObjectIdChanged, selectChosenObjectId } from '@entities/workspace';
 import { createId } from '@shared/lib/id';
 
@@ -42,6 +42,11 @@ const emptyValues = (): ObjectPassportValues => ({
 
 const zeroPrices = (): Record<EstateTypeKey, string> => zeroStrings();
 
+// Стабильная ссылка «нет вариантов» для селектора (fallback `[]` в useSelector создавал
+// новую ссылку на каждый вызов — react-redux печатал dev-warning «Selector unknown returned
+// a different result» и дёргал лишние ререндеры).
+const EMPTY_VARIANTS: FinancingVariant[] = [];
+
 const objectToFormValues = (object: BuildingObject): ObjectPassportValues => ({
   name: object.name,
   estimate: String(object.estimate),
@@ -62,7 +67,7 @@ export const useObjectPassport = () => {
     selectBuildingObjectById(state, chosenObjectId ?? ''),
   );
   const variantsOfChosen = useSelector(state =>
-    chosenObjectId ? selectVariantsByObjectId(state, chosenObjectId) : [],
+    chosenObjectId ? selectVariantsByObjectId(state, chosenObjectId) : EMPTY_VARIANTS,
   );
 
   const [isCreating, setIsCreating] = useState(false);

@@ -168,6 +168,14 @@ main {
   list-style-type: none;
 }
 
+/* Базовые стили пунктов десктоп-меню Header — из legacy src/css/header.css */
+.header__menu__list__point {
+  text-decoration: none;
+  letter-spacing: 1px;
+  padding: 5px;
+  color: rgb(28, 32, 51);
+}
+
 .simple_button:hover,
 .header__menu__list__point:hover,
 .menu__item:hover,
