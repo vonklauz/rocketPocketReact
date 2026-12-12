@@ -1,5 +1,7 @@
 import { useFinancingVariant } from '@features/financing-variant';
 import { BuildingPeriodsSection } from '@widgets/building-periods-widget';
+import { CostOfResourcesTable } from '@widgets/cost-of-resources-table';
+import { CostPriceCorrectionTable } from '@widgets/cost-price-correction-table';
 import { FinancingSourcesForm } from '@widgets/financing-sources-form';
 import { FinancingVariantSelector } from '@widgets/financing-variant-selector';
 import { SourcesDoughnut } from '@widgets/sources-doughnut';
@@ -31,6 +33,12 @@ export const FinPlanPage = () => {
         <section id="finPlanPageSecondPart" className="fin-plan-page_section">
           <h1>График и источники финансирования проекта</h1>
           <BuildingPeriodsSection variant={controller.activeVariant} />
+          {controller.activeVariant.buildingPeriods.length ? (
+            <>
+              <CostOfResourcesTable variant={controller.activeVariant} />
+              <CostPriceCorrectionTable variant={controller.activeVariant} />
+            </>
+          ) : null}
         </section>
       ) : null}
     </div>

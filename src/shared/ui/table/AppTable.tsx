@@ -4,13 +4,16 @@ interface AppTableProps {
   /** small → класс app_table_small (legacy DeficiteTable). */
   readonly small?: boolean;
   readonly className?: string;
+  readonly style?: React.CSSProperties;
   readonly children?: ReactNode;
 }
 
 // Паритет legacy таблиц с классами app_table / app_table_small
 // (стили — глобальные, перенесены из legacy plan.css в страницы fin-plan).
-export const AppTable = ({ small = false, className = '', children }: AppTableProps) => (
-  <table className={`${small ? 'app_table_small' : 'app_table'} ${className}`}>{children}</table>
+export const AppTable = ({ small = false, className = '', style, children }: AppTableProps) => (
+  <table className={`${small ? 'app_table_small' : 'app_table'} ${className}`} style={style}>
+    {children}
+  </table>
 );
 
 interface AppTableCellProps extends TdHTMLAttributes<HTMLTableCellElement> {
