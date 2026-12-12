@@ -45,9 +45,11 @@ describe('app: router + layout', () => {
     expect(within(header).getAllByText('Модель продаж')).toHaveLength(2);
   });
 
-  it('Footer содержит копирайт и версию паритета', () => {
+  it('Footer содержит копирайт с диапазоном лет и версию паритета', () => {
     renderWithProviders(undefined, { route: '/' });
-    expect(screen.getByText('© 2023 IT-Finance Instrument.')).toBeInTheDocument();
+    expect(
+      screen.getByText(`© 2018 - ${new Date().getFullYear()} IT-Finance Instrument.`),
+    ).toBeInTheDocument();
     expect(screen.getByText('Версия 0.9.3 (Beta).')).toBeInTheDocument();
   });
 
