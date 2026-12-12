@@ -18,6 +18,7 @@ export {
   estateTypeInfoSchema,
   type ParsedBuildingObject,
 } from './model/schema';
+export { migrateLegacySavedState, type MigratedState } from './api/legacy-migration';
 export {
   ESTATE_TYPE_KEYS,
   ESTATE_TYPE_LABELS,
