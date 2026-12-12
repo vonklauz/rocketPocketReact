@@ -2,177 +2,180 @@
 
 ## Что это за проект
 
-**RocketPocket** (`rocket-pocket_react`, версия 0.1.0) — SPA на React для финансового
-планирования строительных проектов (девелопмент). Пользователь создаёт «объект
-строительства» (смета, площадь, типы недвижимости), формирует варианты финансирования
+**RocketPocket** (`rocket-pocket_react`, версия 0.1.0; UI-версия в футере — «Версия 0.9.3 (Beta)») —
+SPA для финансового планирования строительных проектов (девелопмент). Пользователь создаёт
+«объект строительства» (смета, площадь, типы недвижимости), формирует варианты финансирования
 (собственные средства, эскроу-кредит, банковский кредит), строит графики затрат и продаж,
-анализирует стоимость привлечённых ресурсов, консолидированный график и дефицит/профицит
-финансирования. Приложение в бета-статусе, интерфейс полностью на русском языке.
+анализирует стоимость привлечённых ресурсов, консолидированный график и дефицит/профицит.
+Интерфейс полностью на русском, визуальный паритет с версией 0.9.3 обязателен.
 
-См. `README.md` — там описан бизнес-процесс пользования приложением (порядок заполнения
-данных и смысл вычислений). Перед правками бизнес-логики он обязателен к прочтению.
+См. `README.md` — предметная область и порядок пользования (п.1–10). Бизнес-текст README
+не менять без согласования.
 
-## Технологический стек
+## Технологический стек (после модернизации, 2024→)
 
-- Create React App v3 (`react-scripts` **3.1.2**, webpack 4) — проект 2019 года, НЕ эжектирован.
-- React **16.9**, в основном **class components**, хуки почти не используются.
-- Redux **4** (классический `createStore`, БЕЗ middleware/thunk), react-redux 7.
-- react-router-dom **5** (`BrowserRouter`, `Switch`).
-- chart.js 2 + react-chartjs-2 — графики (Line, Doughnut).
-- immutability-helper — для иммутабельных обновлений состояния.
-- firebase 10 — только SDK-инициализация; Firestore/RTDB **не используются**.
-  Firebase задействован лишь как **хостинг** (`firebase.json` → папка `build/`,
-  проект `rocketpocket-d57a8` в `.firebaserc`, алиас `RP`).
-- prop-types, redux-devtools (в dev).
+- **Сборка**: Vite 7 (`vite.config.ts`, алиасы слоёв), TypeScript 5 strict (`strict`,
+  `noUncheckedIndexedAccess`), `tsc -b` для typecheck.
+- **React 19** (функциональные компоненты), react-router **7** (BrowserRouter, layout-маршрут),
+  Redux Toolkit **2** + react-redux 9 (чистые редьюсеры, persist-middleware).
+- **Tailwind 4** (`@tailwindcss/vite`, токены палитры в `@theme` в `src/app/styles/index.css`)
+  + CSS Modules для локальных стилей layout'ов; глобальные токены legacy (`app_input`,
+  `app_button`, `app_table`, …) — в `src/app/styles/common.css` и page-scoped css
+  (`src/pages/*/ui/*.css`) ради визуального паритета.
+- **chart.js 4** + react-chartjs-2 5 — обёртки `src/shared/ui/chart` (регистрация компонентов
+  в `registry.ts`; маппинг v2→v4: `steppedLine→stepped`, `lineTension→tension`,
+  `yAxes.beginAtZero → scales.y.beginAtZero`) внутри `src`.
+- **TanStack Form 1 + zod 4** (Standard Schema) — формы паспорта объекта и варианта финансирования.
+- Vitest 3 + @testing-library (jsdom; `src/test/setup.ts`: jest-dom, cleanup, мок react-chartjs-2).
 
 ## Команды
 
 | Команда | Что делает |
 |---|---|
-| `npm start` | dev-сервер CRA |
-| `npm run build` | production-сборка в `build/` (её раздаёт Firebase Hosting) |
-| `npm test -- --watchAll=false` | все тесты (Jest из react-scripts) |
-| `npm run eject` | выкинуть CRA-конфиг в проект (НЕ делать без явного запроса пользователя) |
+| `npm run dev` | dev-сервер Vite |
+| `npm run build` | `tsc -b` + сборка в `dist/` (её раздаёт Firebase Hosting) |
+| `npm run preview` | прегляд production-сборки |
+| `npm test` | все тесты (vitest run) |
+| `npm run test:watch` | vitest watch |
+| `npm run lint` | eslint (flat config, `eslint.config.js`) |
+| `npm run typecheck` | `tsc -b` |
 
-### ⚠️ Критично: окружение (проверено)
+Grep-запреты: `legacy/` удалён из дерева; снапшот старого кода (CRA3/React16/JS) доступен
+в ветке `legacy` — там же лежит эталон для сверки расчётов. Не восстанавливать legacy-файлы
+в рабочее дерево.
 
-Установлен **Node 24**, а `react-scripts` **3.1.2** содержит webpack 4, который для
-хэширования использует md4 — на новых версиях Node он недоступен, и `npm start` /
-`npm run build` / `npm test` падают с ошибкой
-`error:0308010C::digital envelope routines::unsupported` (`ERR_OSSL_EVP_UNSUPPORTED`).
-Проверка `node -e "crypto.createHash('md4')"` без флага падает, с флагом — работает.
-Перед запуском любой из этих команд выставлять:
+### Окружение
 
-```powershell
-# PowerShell
-$env:NODE_OPTIONS="--openssl-legacy-provider"
-```
+- Node 24, Windows. Проблем `md4/openssl` больше нет (нет webpack 4).
+- `dist/` и `coverage/` в .gitignore; `build/` — артефакт старого CRA (не трогать, не коммитить).
 
-```bash
-# bash
-export NODE_OPTIONS=--openssl-legacy-provider
-```
+## Ветвление
 
-Не «чинить» это апгрейдом react-scripts/webpack — миграция CRA3→CRA5 меняет всю
-систему сборки и согласуется с пользователем отдельно.
+- `master` — стабильная ветка (источник деплоя Firebase Hosting).
+- `legacy` — замороженный снапшот CRA3/React16 (эталон сверки расчётов, точка отката).
+- `develop` — активная разработка (модернизация завершается в ветке develop).
 
-## Архитектура
+## Архитектура — Feature-Sliced Design
 
-### Точка входа и роуты
-
-`src/index.js` — монтирование React, провайдер стора, роутинг:
-
-| Путь | Компонент | Назначение |
-|---|---|---|
-| `/` | `src/components/objectsPage/index.jsx` | Паспорт объекта: смета, площади по типам недвижимости, наценки, цены реализации |
-| `/financial_plan` | `src/components/finPlanPage/index.jsx` | Ядро приложения: варианты финансирования, периоды строительства и продаж, таблицы, графики |
-| `/charts_consolidation` | `src/components/consolidationPage/index.jsx` | Заглушка (stub) — не реализована |
-| `/under_construction` | `src/components/UnderConstructionPage.jsx` | Страница-заглушка |
-| `*` | `src/components/Error.jsx` | 404 |
-
-`src/App.js` — каркас (Header/Footer + children-роутинг), в `componentDidMount`
-загружает persisted-состояние из localStorage.
-
-### Состояние и данные
-
-- Стор: `src/store.js` (Redux DevTools compose только в dev).
-- Действия: `src/actions/actionCreator.js` — `ADD_OBJECT`, `DELETE_OBJECT`,
-  `UPDATE_OBJECT`, `LOAD_OBJECT`, `REMEMBER_CHOSEN_DATA`.
-- Редьюсер `src/reducers/loadedObjects.js` — единственный подключённый
-  (`combineReducers` в `src/reducers/index.js`). Ключ `state.loadedObjects` —
-  словарь объектов строительства `id → объект`.
-- **Персистентность — только localStorage**, ключ `savedState`. Редьюсер сам пишет
-  в localStorage как side-effect (это осознанный упрощённый подход проекта).
-  Выбранный объект/вариант — ключ `chosenData`.
-- Firebase инициализируется в `src/index.js` (`initializeApp`), но как база данных
-  не используется — не добавлять вызовы БД, не «чистить» конфиг без согласования:
-  `databaseURL` там исторический.
-
-### Модель данных объекта строительства (упрощённо)
-
-Каждая запись в `loadedObjects` содержит:
-`general` (name, estimate, totalArea, m2CostPrice,
-revenueExcludingCostOfBorrowedResources...), пять типов недвижимости
-(`flats`, `offices`, `tradeArea`, `storages`, `parking` — по area/markup/price),
-флаги (isCreating, isChosenObject, isShownSecondPart...) и варианты финансирования
-(`variantsOfFinancing`), внутри которых периоды строительства/продаж, графики затрат,
-источники средств (ownFunds, escrowCredit, bankCredit), costOfAttractiveResources и т.д.
-Точная структура — в конструкторах состояний `objectsPage/index.jsx` и `finPlanPage/index.jsx`.
-
-## Структура каталогов
+Направление импортов строгое: `app → pages → widgets → features → entities → shared`.
+Импорт «наверх» запрещён (контроль — правила `no-restricted-imports` в `eslint.config.js`
+per-layer). Селоу-импорты между слайсами одного слоя — через публичные API (`index.ts`),
+без глубоких проникновений.
 
 ```
 src/
-  index.js                 # вход: роуты, провайдер стора, initializeApp firebase
-  App.js                   # каркас Header/main/Footer
-  store.js                 # createStore
-  constants.js             # типы экшенов
-  actions/actionCreator.js # action creators
-  reducers/                # index (combineReducers), loadedObjects, savedChosenData
-  components/
-    commonComponents/      # Button, Input, InputWrapper — базовые UI-примитивы
-    objectsPage/           # страница объектов (паспорт объекта)
-    finPlanPage/           # финансовый план
-      containers/          # чистые функции вычислений (перемешаны с компонентами!)
-    consolidationPage/     # заглушка
-    Header.jsx, Footer.jsx, Error.jsx, UnderConstructionPage.jsx
-  css/                     # стили по страницам + normalize/common
-public/                    # шаблон index.html, favicon, manifest
-build/                     # артефакт production-сборки (раздаётся Firebase Hosting)
+  main.tsx                     # StrictMode + AppProviders
+  app/
+    App.tsx                    # Layout: Header + <Outlet/> + Footer
+    providers/
+      AppProviders.tsx         # Provider(store) + Router
+      router/router.tsx        # BrowserRouter + Routes (маршруты из @shared/config/routes)
+      store/store.ts           # configureAppStore; store = configureAppStore(loadPreloadedState())
+      store/rootReducer.ts     # buildingObjects + financingVariants + workspace
+      store/preloadedState.ts  # v2-загрузка | legacy-миграция (write-v2-once)
+      store/middleware/persistState.ts   # debounced запись v2-снапшота (side-effect ONLY here)
+    styles/                    # index.css (@theme), normalize.css, common.css (глобальные токены legacy)
+  pages/                       # /, /financial_plan, /charts_consolidation, /under_construction, *
+    objects/                   # паспорт объекта (композиция виджетов, page-скоуп css)
+    fin-plan/                  # финансовый план (композиция виджетов, page-скоуп css)
+  widgets/                     # layout, object-selector, object-passport-form, object-markup-form,
+                               # financing-variant-selector, financing-sources-form, sources-doughnut,
+                               # building-periods-widget, sales-periods-widget, cost-of-resources-table,
+                               # cost-price-correction-table, consolidated-chart, deficit-table
+  features/
+    object-passport/           # state-машина паспорта (TanStack+zod) + ui/forms
+    financing-variant/         # создание/выбор/сохранение варианта (TanStack+zod)
+    building-periods/          # построение периода строительства
+    spending-entries/          # внесение/вычитание средств (UI + dispatch merged-цепочки)
+    sales-planning/            # продажи: ручной/авто, % эскроу, динамические шаги
+    resource-rates/            # ставки источников, наценки таблицы коррекции
+  entities/
+    building-object/           # модель v2, slice, selectors, lib/object-calcs, api/legacy-migration
+    financing-variant/         # модель v2, slice, selectors, lib: periods, spending, spending-chains,
+                               # attractive-resources, escrow, sales, consolidation, chains, deficit
+    workspace/                 # chosenObjectId / chosenVariantId (фича 0.9.1)
+  shared/
+    ui/                        # button, input, select, input-wrapper, period-input, amount-input,
+                               # chart-panel, chart (LinePanel/DoughnutPanel), table (AppTable)
+    lib/                       # numbers, months, result, id
+    api/localStorage/          # safeRead/write (try/catch)
+    config/                    # routes, storage-keys, sources, chart-config
 ```
 
-## ⚠️ Известные грабли (важно для агента)
+### Роуты (паритет legacy)
 
-1. **`src/reducers/savedChosenData.js` — мёртвый код с синтаксической ошибкой**
-   (строка с `JSON.stringify([type] : [id])` не компилируется). Он не импортируется,
-   поэтому сборка проходит. НЕ импортировать его в новые файлы; при трогании — только
-   починить/переписать, согласуя с пользователем.
-2. **Node 24 vs webpack 4** — см. раздел «Окружение» выше.
-3. Логика приложения разрослась в компонентах: страницы держат большие `state`
-   в class components, а чистые вычисления — в `finPlanPage/containers/*`.
-   При рефакторинге сохранять это разделение.
-4. Смешанные отступы: старые файлы — табы (`store.js`, `constants.js`,
-   `reducers/*.js`), новые — 2 пробела. В файле придерживаться его локального стиля.
-5. Редьюсеры пишут в localStorage (side-effect в редьюсере) — это текущий паттерн
-   проекта; не «исправлять» без запроса пользователя.
-6. Тестовая база минимальна: один render-тест `src/App.test.js`. Новую бизнес-логику
-   хорошо бы накрывать юнит-тестами рядом (`containers/*` — удобное место).
-7. ESLint: только `extends: react-app` из package.json, Prettier нет.
-8. `build/` и `node_modules/` в .gitignore — их не коммитить и не редактировать.
-9. Git-репо есть, но в среде Windows возможна ошибка «dubious ownership» — лечится
-   `git config --global --add safe.directory F:/Projects/rocketPocketReact`
-   (только по необходимости и с уведомлением пользователя).
-10. Тесты (jest из CRA3) на Node 24 могут подвисать по несколько минут — не считать
-    зависание признаком ошибки в коде; при необходимости проверять гипотезы напрямую
-    (например, доступность md4 через crypto), не запуская тест раннер.
-11. Все тексты UI — на русском. Новые пользовательские строки писать по-русски.
+`/` — объекты; `/financial_plan` — финансовый план; `/charts_consolidation` — заглушка
+«Consolidation Page» (вне скоупа); `/under_construction` — «Раздел в разработке...»; `*` — 404.
+
+## Состояние и данные
+
+- Slices: `buildingObjects` и `financingVariants` (`{entities: Record<id, T>, ids: string[]}`),
+  `workspace` (`chosenObjectId`/`chosenVariantId`). Редьюсеры ЧИСТЫЕ.
+- **Персистентность — только localStorage через middleware** `persistState`:
+  v2-ключи `rp.savedState.v2` (`{schemaVersion: 2, objects, variants}`) и `rp.chosen.v2`;
+  debounce 300 мс; NaN/∞ нормализуются в 0 перед записью.
+- **Ключи legacy**: `savedState` (объекты с вложенными variantsOfFinancing) — читается ТОЛЬКО
+  при миграции и никогда не перезаписывается (безопасный откат пользователя на старую версию);
+  `chosenData` — мёртвый ключ (не мигрируется).
+- Числа v2 — `number` (0 == «не заполнено»); строки формы санитизируются
+  `parseNumericInput` ([^0-9.]) / `sanitizeNumberField` (правило паспорта «<1 → пусто»).
+
+## Модель (v2) и совместимость
+
+- `BuildingObject`: id, name, description, estimate, totalArea, estateTypes (5 типов,
+  area/markup/price). m2CostPrice и бюджет выручки — производные (не хранятся).
+- `FinancingVariant`: objectId, name, buildingPeriods/periodsOfSalesArr («Январь 24» —
+  двухзначный год, паритет), sources (default/current), deficit (legacy deficiteOfFinancing),
+  estimate, buildingArea, estateTypes (снапшот объекта; price — производная), revenue
+  (default/withCostOfAttractiveResources/current/autoSalesStep/cumulative), availableEscrow
+  (percentOfSales/cumulative), cumulativeSpendings (кумулятивы источников), costsArr,
+  costOfAttractiveResources/final…, rates ({escrow|bank|invA|invB}), шаги.
+- Миграция `entities/building-object/api/legacy-migration.ts`: passthrough, строки→числа,
+  выкидывание UI-флагов, расплющивание вариантов, пересчёт/сверка производных (console.warn
+  при расхождении). Fixture-тест обязателен (`legacy-migration.test.ts`).
+
+## Известные грабли и квирки (перенесены 1:1, менять только в связке с пользователем)
+
+1. **Кумулятивы**: `revenue.cumulative`, `availableEscrow.cumulative`,
+   `cumulativeSpendings.*` — накопленные значения НА КОНЕЦ месяца; дельты = `arr[i]-arr[i-1]`.
+2. **Двухзначный год** («Год: 20» + input maxLength 2) и периоды «Январь 24» — данные
+   старых пользователей; нормализация на 4 цифры возможна отдельной фичей.
+3. **buildPeriodsForChart**: endMonth в ОДНОМ году игнорируется (всегдо строится до «Декабря»),
+   а проверка ошибки сравнивает месяцы АЛФАВИТНО («Январь»>«Февраль» → «Введите корректные
+   данные.») — поведение legacy зафиксировано тестами, не «чинить» молча.
+4. **connectCostsAndRevenue**: ветки выравнивания осей дают sparse-массивы/свойство '-1'
+   при непересекающихся окнах — воспроизведено 1:1 (тесты consolidation).
+5. **NaN-течения**: `Number('.')` → NaN в дефиците источников (golden №11); таблицы показывают
+   «NaN»/«Infinity» как legacy. При персисте NaN → 0.
+6. **Строки-числа на границе UI**: инпуты показывают формат тысячи-разделители и отдают raw
+   строку в onChange (санитизация на входе хэндлеров).
+7. **Не персистятся при правке существующего варианта** (паритет legacy-бага): имя варианта
+   и источников `default` (только через «Сохранить объект» при создании) — перенесено как есть;
+   см. список багов в отчёте миграции.
+8. **Пустой источник в «+ / −» графика**: legacy падал ([...undefined]); в v2 — no-op.
+9. persist-middleware — единственное место side-effects localStorage; shared/api/localStorage —
+   safe-обёртки (приватный режим/квота → null/false + console.warn).
+10. Тесты: `npm test` (vitest). jsdom не даёт canvas-контекст — react-chartjs-2 замокан
+    в `src/test/setup.ts`; не снимать мок, не ставя пакет `canvas` по согласованному решению.
 
 ## Соглашения по правкам
 
-### Ветвление (актуально с начала модернизации)
-
-- `master` — стабильная ветка (источник для деплоя Firebase Hosting). Пушить только
-  проверенные изменения.
-- `legacy` — замороженный снапшот состояния до модернизации (CRA3/React16). Не
-  развивать, не мёржить в master; служит точкой сравнения и отката.
-- `develop` — активная разработка: обновление кода и модернизация. Фича-ветки
-  создаются от `develop`, вливаются обратно в `develop`.
-- Текущее состояние на момент старта: все три ветки = коммит `7955576` («Restore
-  Dependabot security fixes...», firebase ^10.9.0, express 4.21.1, elliptic 6.6.1).
-
 - Минимальные целенаправленные правки; не переформатировать чужие файлы целиком.
-- Обновления зависимостей без явной задачи запрещены (кроме зафиксированного
-  одобренного плана модернизации в docs/fsd-migration-plan.md — его и исполняем).
-- Согласования отдельно требуют: смена хостинга (рассматривается переход с Firebase
-  Hosting на обычный VPS — решение не принято: до него не наращивать Firebase-инфраструктуру
-  сверх поддержки текущего деплоя), смена модели данных с потерей совместимости.
+- Обновления зависимостей без явной задачи запрещены (кроме зафиксированного одобренного
+  плана модернизации в docs/fsd-migration-plan.md — его и исполняем).
+- Согласования отдельно требуют: смена хостинга (рассматривается переход с Firebase Hosting
+  на обычный VPS — решение не принято: до него не наращивать Firebase-инфраструктуру сверх
+  поддержки текущего деплоя), смена модели данных с потерей совместимости.
 - Не коммитить и не деплоить (`firebase deploy`) без явного запроса пользователя.
-- При изменении структуры `variantData`/объекта учитывать совместимость с данными,
-  уже сохранёнными в localStorage у пользователей.
+- При изменении структуры variantData/объекта учитывать совместимость данных localStorage
+  пользователей: v2-данные читаются строгими схемами, legacy — только миграцией.
+- Все тексты UI — на русском, дословно из legacy (не перефразировать).
 
 ## Порядок изучения для нового агента
 
 1. `README.md` — предметная область и порядок пользования.
-2. `src/index.js` → `src/App.js` → `src/store.js` → `src/reducers/*`.
-3. `src/components/objectsPage/index.jsx` — как создаётся объект.
-4. `src/components/finPlanPage/index.jsx` + `containers/` — финансовая логика.
+2. `docs/fsd-migration-plan.md` — план модернизации и формулы golden-тестов (раздел 6.4).
+3. `src/main.tsx` → `src/app/providers/*` → `src/entities/*/model/*` → `src/entities/*/lib/*`.
+4. Страницы: `src/pages/objects` → `src/pages/fin-plan` (+ соответствующие features/widgets).
+5. Персистентность/миграция: `store/preloadedState.ts`, `store/middleware/persistState.ts`,
+   `entities/building-object/api/legacy-migration.ts`.
