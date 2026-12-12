@@ -22,6 +22,47 @@ export default defineConfig({
   resolve: {
     alias: aliases,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // SPLIT (chore(build)): два vendor-чанка. Рантайм не меняется — чисто bundling-разделение.
+        // charts: chart.js + react-chartjs-2 — ветка БЕЗ ИЗМЕНЕНИЙ первой попытки (193.88 kB).
+        // react: react-экосистема + state-стек RTK — добирает main ниже 500 kB.
+        manualChunks(id) {
+          // charts — как в первой (откаченной) попытке, буквально:
+          if (
+            id.includes('node_modules') &&
+            (id.includes('chart.js') || id.includes('react-chartjs-2'))
+          ) {
+            return 'charts';
+          }
+          // react: точный матчинг по границе пакета (Windows-пути приводим к '/').
+          // Не матчит '@tanstack/react-form', 'react-chartjs-2' (уже в charts),
+          // 'react-refresh' (dev-only), 'use-sync-external-store' и свои модули.
+          const normalized = id.replace(/\\/g, '/');
+          const vendorReact = [
+            'react',
+            'react-dom',
+            'scheduler',
+            'react-redux',
+            'react-router',
+            'react-router-dom',
+            '@reduxjs/toolkit',
+            'redux',
+            'immer',
+            'reselect',
+          ];
+          if (
+            normalized.includes('node_modules') &&
+            vendorReact.some(pkg => normalized.includes(`/node_modules/${pkg}/`))
+          ) {
+            return 'react';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
