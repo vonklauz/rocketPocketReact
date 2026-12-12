@@ -8,7 +8,7 @@ export type SourceKey = (typeof SOURCE_KEYS)[number];
 // Подписи источников — дословно из legacy (InputWrapper'ы и селект AmountInput).
 export const SOURCE_LABELS: Record<SourceKey, string> = {
   ownFunds: 'Собственные средства',
-  bankCredit: 'Кредит банка под залог',
+  bankCredit: 'Кредит банка',
   escrowCredit: 'Эскроу-кредит банка',
   investorA: 'Инвестор А',
   investorB: 'Инвестор В',
